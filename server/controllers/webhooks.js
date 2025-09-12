@@ -23,14 +23,14 @@ export const StripeWebhooks = async (request, response) => {
                 const {transactionId, appId} = session.metadata;
 
                 if(appId === 'QuickGPT'){
-                    const traction = await Transaction.findOne({_id: transactionId, isPaid: false})
+                    const transaction = await Transaction.findOne({_id: transactionId, isPaid: false})
 
                     //update credits in user account
-                    await User.updateOne({_id: traction.userId}, {$inc: {credits: traction.credits}})
+                    await User.updateOne({_id: transaction.userId}, {$inc: {credits: transaction.credits}})
 
                     //update credit payment status
-                    traction.isPaid = true;
-                    await traction.save();
+                    transaction.isPaid = true;
+                    await transaction.save();
                 }
                 else{
                     return response.json({received: true, message: "Ignored event: Invalid app"})
