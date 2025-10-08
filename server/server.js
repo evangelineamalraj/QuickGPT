@@ -1,31 +1,41 @@
-import express from 'express'
-import 'dotenv/config'
-import cors from 'cors'
-import connectDB from './configs/db.js'
-import userRouter from './routes/userRoutes.js'
-import chatRouter from './routes/chatRoutes.js'
-import messageRouter from './routes/messageRoutes.js'
-import creditRouter from './routes/creditRoutes.js'
-import { StripeWebhooks } from './controllers/webhooks.js'
-const app = express()
-await connectDB()
+import express from 'express';
+import 'dotenv/config';
+import cors from 'cors';
+import connectDB from './configs/db.js';
+import userRouter from './routes/userRoutes.js';
+import chatRouter from './routes/chatRoutes.js';
+import messageRouter from './routes/messageRoutes.js';
+import creditRouter from './routes/creditRoutes.js';
+import { StripeWebhooks } from './controllers/webhooks.js';
+import serverless from 'serverless-http';
 
-//Stripe webhooks
-app.post('/api/stripe', express.raw({type: 'application/json'}), StripeWebhooks)
+const app = express();
 
-//middleware
-app.use(cors())
-app.use(express.json())
+// Connect to MongoDB
+await connectDB();
 
-//Routes
+// Stripe webhooks
+app.post('/api/stripe', express.raw({ type: 'application/json' }), StripeWebhooks);
 
-app.get('/',(req,res)=> res.send('Server is Live!'))
-app.use('/api/user',userRouter)
-app.use('/api/chat', chatRouter)
-app.use('/api/message', messageRouter)
-app.use('/api/credit', creditRouter)
+// Middleware
+app.use(cors());
+app.use(express.json());
 
-const PORT = process.env.PORT || 3000
-app.listen(PORT, ()=>{
-    console.log(`Server is running on port ${PORT}`)
-})
+// Routes
+app.get('/', (req, res) => res.send('Server is Live!'));
+app.use('/api/user', userRouter);
+app.use('/api/chat', chatRouter);
+app.use('/api/message', messageRouter);
+app.use('/api/credit', creditRouter);
+
+// Local development only
+if (process.env.NODE_ENV !== 'production') {
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => {
+    console.log(`Server is running on port ${PORT}`);
+  });
+}
+
+// Export for Vercel serverless
+export default app;
+export const handler = serverless(app);
